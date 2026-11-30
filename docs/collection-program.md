@@ -2,62 +2,88 @@
 
 HumanCOIN is recorded with **HumanCOIN-Collect**, the open-source collection program maintained alongside the dataset. It runs on one collection workstation, brings every sensor into a single session, and produces the raw recordings that are later processed into the released tables.
 
-This page describes the program at a stable, dataset-facing level. Installation commands, station configuration, operator workflow and troubleshooting live in the [HumanCOIN-Collect repository](https://github.com/FlagOpen/HumanCOIN-Collect) and change with releases; the repository is the source of truth for those details.
+## What it is
 
-## What it does
-
-- **Device integration.** One host talks to the ego headband, USB/RealSense cameras, Pupil Neon eye tracking, Curry/BrainCo/Intan/Blackrock EEG, WAVELETECH EMG, MANUS gloves, VIVE Trackers and UDP markers. Optional SDKs are lazy-loaded, and every modality has a `dummy` counterpart for running the pipeline without hardware.
-- **One session, one clock.** Each sensor gets its own child process; the launcher starts the session only after every stream has produced its first data.
-- **Failure protection.** If a stream dies mid-session — USB drop, power loss, half-open TCP, stalled glove, invalid tracker pose — the recorder raises, the launcher stops the take, and the other modalities still save normally.
-- **QC and packing.** Automatic quality checks produce `qc_report.json` and a self-contained `qc.html`; packing turns sessions into the multi-frequency LeRobot layout described in [On-disk format](format.md).
-
-## How a session starts
+The program is the collection side of HumanCOIN. It does not download or read the dataset; it produces the raw session that the release pipeline consumes:
 
 ```text
-open every device  →  pre-roll  →  confirm every stream  →  commit  →  record  →  save + QC
-                                        │
-                                        └─ any stream missing → abort, pre-roll discarded
+device streams  →  raw session (npz / mp4 / wav + QC)  →  packing  →  per-stream Parquet + master index + MP4/WAV
 ```
 
-The pre-roll exists so that a device which opens but never streams cannot enter a session. `commit` is the session's zero: pre-roll data is dropped and the session clock starts there. During recording, a recorder that detects a dead link, a stalled stream or an invalid pose raises; the launcher stops the take and lets the other modalities finish.
+- It owns device integration, session orchestration, the recording clock, failure handling, QC and packing.
+- It writes one directory per take: native sensor streams, `meta.yaml`, `qc_report.json` and `qc.html`.
+- It runs on a single host; there is no daisy-chain between devices.
 
-This is why a released episode does not begin with a stream that never came up: a session that cannot prove every stream is healthy never reaches `commit`, and a session that loses a stream mid-way is marked failed rather than shipped as a success.
+## Architecture
 
-## Raw sessions and released data
+The launcher is the only process that decides when a session starts and stops. Every sensor runs in its own child process, so one slow or dead device cannot block the others.
 
-A raw session keeps the native streams and the QC evidence:
+1. **Per-sensor recorders.** Each device has a recorder process that owns its SDK, its stream and its local timestamps. Optional SDKs are lazy-loaded, and every modality has a `dummy` implementation for running the pipeline without hardware.
+2. **Two-phase startup.** The launcher opens all devices, starts a pre-roll, and waits until every stream has produced data. Only then does it broadcast `commit`: pre-roll data is discarded and the session clock starts at zero.
+3. **Fail-fast.** If a recorder detects a dead link, a stalled stream or an invalid pose, it raises. The launcher stops the take; the other recorders finish normally and save what they have. A session that cannot prove every stream is healthy never reaches `commit`.
+4. **QC and packing.** After the take, QC produces `qc_report.json` and a self-contained `qc.html`. Packing crops to the marker window, aligns video to the 30 fps master timeline, and writes the multi-frequency LeRobot layout.
 
-| Path | Content |
-|------|---------|
-| `meta.yaml` | program version, task/drawing, start time, recorder names |
-| `<slot>/` | per-sensor `*.npz` and `*.mp4`/`*.wav`, plus the recorder log |
-| `qc_report.json`, `qc.html` | per-session QC verdict and the self-contained report |
+<p align="center">
+  <img src="/assets/collection-program-flow-en.svg" alt="Collection program flow: open devices, pre-roll, confirm streams, commit, record, save and QC" width="100%">
+  <br>
+  <sub>Two-phase startup and fail-fast: commit is the session's zero, and a dead stream stops the take instead of producing a partial episode.</sub>
+</p>
 
-Packing crops each session to the marker window (`RUN_START..RUN_END`), cuts video to the 30 fps master timeline, and writes the released layout: one Parquet per stream, a master index, MP4 video, WAV audio, and `meta/qc_reports.jsonl`. See [On-disk format](format.md) and [Reading and alignment](reading.md) for the released side.
+## Station hardware
 
-## Reproducing a station
+The program is built for the devices and native rates in [Hardware configuration](collection.md#hardware-configuration); that table is the reference and is not repeated here. A station is one Windows or Linux host, the devices from that table, stable USB ports or network addresses, and the vendored third-party SDKs.
 
-At a high level, a collection station needs:
+## Software and quick start
 
-1. A Windows or Linux host with Python 3.10+ and ffmpeg (with libx265).
-2. The vendored third-party bundle (MANUS SDK, ffmpeg binaries on Windows, the `manus_glove` package).
-3. The devices listed under [Hardware configuration](collection.md#hardware-configuration), each on a stable USB port or network address.
-4. Site configs generated from the repository templates, with camera indices, serial ports, device IPs and tracker serials bound to that station.
-5. A preflight pass that opens every recorder and confirms data is flowing.
+Requirements: Python 3.10+, ffmpeg with libx265, the `third_party` bundle (MANUS SDK, `manus_glove`, Windows ffmpeg binaries), and `mf_lerobot` on packing machines.
 
-The exact commands, YAML keys and operator steps are maintained in the repository:
+```bash
+conda create -n collect python=3.10 && conda activate collect
+pip install -r requirements.txt && pip install -e .
+# extract third_party.zip from the repository Releases into the repository root
+pip install -e third_party/manus_glove
+cp -n configs/templates/*.yaml configs/          # then edit the site-specific keys
+python scripts/preflight.py
+python scripts/run_session_env.py --session-dir data/session-day
+python scripts/pack_daily.py --date 2026-10-15   # packing machine only
+```
+
+This is the shortest path to one session. The full install, station configuration, operator workflow, packing and troubleshooting guides live in the [HumanCOIN-Collect repository](https://github.com/FlagOpen/HumanCOIN-Collect).
+
+## Raw vs released
+
+The raw session is local and keeps every native stream; the released dataset is what the documentation describes in [On-disk format](format.md) and [Reading and alignment](reading.md).
+
+| | Raw session (local) | Released dataset |
+|---|---|---|
+| Metadata | `meta.yaml` | `meta/info.json`, `meta/tasks.jsonl`, `meta/collect_info.jsonl` |
+| Sensor data | per-slot `*.npz`, `*.mp4`, `*.wav` at native rate | per-stream Parquet, MP4 video, WAV audio |
+| QC | `qc_report.json`, `qc.html` | `meta/qc_reports.jsonl` |
+| Time base | per-sensor PC/device clocks | 30 fps master index plus per-stream timestamps |
+
+Packing is where the two sides meet: sessions are cropped to `RUN_START..RUN_END`, video is cut to the master timeline, and the QC report is carried into the dataset as `meta/qc_reports.jsonl`. The raw session itself is not part of the release.
+
+## Reproducibility notes
+
+The collection model is reproducible; the exact numbers are not always. Device model, firmware, driver and calibration decide how accurate pose, finger and gaze values are, and the raw streams are not released for bit-for-bit comparison.
+
+| Reproducible from the repository | Site-specific |
+|---|---|
+| Device list, native rates and session structure | Camera indices, USB ports, serial ports and device IPs |
+| Two-phase startup and fail-fast behavior | Tracker serials and role binding |
+| QC fields and packing layout | Firmware/driver versions and vendor SDK builds |
+| Install, config templates and operator workflow | MANUS `.mcal`, eye-tracker calibration, tracker transforms |
+| Processing and release format | Room layout, lighting, object placement and drawing pool |
+
+Reproducing a station therefore means reproducing the **setup and procedure**, then re-calibrating on site; it does not mean reproducing the recorded values.
+
+## Where to go next
 
 | I want to… | Read |
-|------------|------|
+|---|---|
 | Install and run one session | [HumanCOIN-Collect README](https://github.com/FlagOpen/HumanCOIN-Collect) |
-| Set up a device, identify cameras/EMG ports/trackers | repository `docs/` hardware guides |
-| Operate the station (drawings, task list, n/r/f/q) | repository `docs/` operator guide |
-| Configure recorders and screens | repository `configs/` and `docs/` |
-| Pack data and read QC | repository `docs/` packing/QC notes |
+| Operate the station (drawings, task list, n/r/f/q) | repository `docs/operator-guide.md` |
+| Set up hardware (cameras, EMG, trackers, MANUS) | repository `docs/` guides and [Hardware configuration](collection.md#hardware-configuration) |
+| Configure recorders, screens and stations | repository `configs/` |
+| See version changes | repository `CHANGELOG.md` |
 | Work with the released dataset | [On-disk format](format.md), [Reading and alignment](reading.md), [Using the data](usage.md) |
-
-> The repository is the source of truth for commands, configuration keys and version-specific behavior; this page only describes the stable collection model.
-
-## License
-
-The collection program is released under Apache-2.0; the dataset is CC BY-NC 4.0. See [License](reference.md#license) for details.
