@@ -30,10 +30,12 @@ const enSidebar = [
   {
     text: 'Collection',
     items: [
-      { text: 'Collection and processing', link: '/collection' },
-      { text: 'Collection program', link: '/collection-program' },
-      { text: 'Station setup', link: '/collection-setup' },
-      { text: 'Recording workflow', link: '/collection-workflow' },
+      { text: 'Hardware configuration', link: '/collection' },
+      { text: 'Environment preparation', link: '/collection-environment' },
+      { text: 'Installation', link: '/collection-install' },
+      { text: 'Collection configuration', link: '/collection-config' },
+      { text: 'Collection workflow', link: '/collection-workflow' },
+      { text: 'Quality check and packing', link: '/collection-qc-packing' },
     ],
   },
   {
@@ -69,10 +71,12 @@ const zhSidebar = [
   {
     text: '采集',
     items: [
-      { text: '采集与处理', link: '/zh/collection' },
-      { text: '采集程序', link: '/zh/collection-program' },
-      { text: '工位配置', link: '/zh/collection-setup' },
-      { text: '录制流程', link: '/zh/collection-workflow' },
+      { text: '硬件配置', link: '/zh/collection' },
+      { text: '环境准备', link: '/zh/collection-environment' },
+      { text: '安装', link: '/zh/collection-install' },
+      { text: '采集配置', link: '/zh/collection-config' },
+      { text: '采集流程', link: '/zh/collection-workflow' },
+      { text: '质量检查与打包', link: '/zh/collection-qc-packing' },
     ],
   },
   {

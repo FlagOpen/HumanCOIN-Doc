@@ -1,17 +1,17 @@
-# Recording workflow
+# Collection workflow
 
-This page starts after [Station setup](collection-setup.md): the station is configured, and the operator is about to record. It covers the preflight, the three session entry points, the keep/retry/quit decision, QC and packing.
+This page starts after [Installation](collection-install.md) and [Collection configuration](collection-config.md): the station is configured and the operator is about to record. It covers preflight, the three session entry points, the keep/retry/quit decision and the raw session. QC and packing are on [Quality check and packing](collection-qc-packing.md).
 
 ## Before every session
 
-Run the preflight again; a station that was green yesterday can lose a camera or a tracker overnight.
+Run preflight again; a station that was green yesterday can lose a camera or a tracker overnight.
 
 ```bash
 conda activate collect
 python scripts/preflight.py
 ```
 
-The summary must be all green. Preflight also refuses to start when free disk space is below 50 GB (a multi-sensor session uses roughly 1 GB per minute) and warns below 100 GB.
+The summary must be all green. Preflight also refuses to start below 50 GB free (a multi-sensor session uses roughly 1 GB per minute) and warns below 100 GB.
 
 ## Choose the entry point
 
@@ -21,7 +21,7 @@ The summary must be all green. Preflight also refuses to start when free disk sp
 | `run_session_tasks.py` | `configs/tasks.yaml` | task-list protocol, no drawings |
 | `run_session_video.py` | `configs/videos/<subset>/` | RLHF video-rating paradigm |
 
-All three share the same launcher, recorder set, QC and status handling; only the queue and the stimulus differ.
+All three share the launcher, recorder set, QC and status handling; only the queue and stimulus differ.
 
 ### Drawing mode
 
@@ -56,7 +56,7 @@ python scripts/run_session_video.py --subset 盖笔盖
 python scripts/run_session_video.py --subset 盖笔盖 --n-trials 4 --dry-run
 ```
 
-Each trial is its own recording session; the stimulus plays one success/fail pair, the participant rates it, and the result JSON plus the played video are copied into the session directory. This mode keeps successful takes automatically (no n/r/f/q per trial).
+Each trial is its own recording session; the stimulus plays a success/fail pair, the participant rates it, and the result JSON plus the played video are copied into the session directory. This mode keeps successful takes automatically (no n/r/f/q per trial).
 
 ## Keep / retry / quit
 
@@ -108,78 +108,8 @@ The console prints a heartbeat every few seconds with per-field sample counts an
 
 If a device dies, the recorder raises and the launcher stops the take immediately; the other recorders still save. The console names the failed slot, the session is marked failed, QC is skipped, and the operator is returned to the n/r/f/q prompt (press `r` to retake). Common causes: USB drop, device power, half-open TCP on eye/EMG/headband, a MANUS glove that stops publishing, a tracker pose that becomes invalid.
 
-## QC
-
-QC runs automatically at the end of every take. The console prints the report; `qc_report.json` and `qc.html` are written next to the data. The HTML is self-contained and opens in a browser.
-
-```bash
-# re-run QC manually
-python scripts/qc.py data/session-day/2026-10-15-10-00-00
-
-# regenerate the HTML report (optionally without camera frames)
-python scripts/qc_report.py data/session-day/2026-10-15-10-00-00
-python scripts/qc_report.py data/session-day/2026-10-15-10-00-00 --no-frames
-
-# refresh QC for a whole day
-python scripts/qc_batch.py data/session-day --date 2026-10-15
-```
-
-QC is for reference: it does not change the recording. A session with an ERROR is not packed; a session that died mid-recording skips QC and is marked failed.
-
-## Packing
-
-Packing is normally a separate machine, but it can run on the collection host. It reads the sessions, crops to the `RUN_START..RUN_END` marker window, cuts video to the 30 fps master timeline, and writes the multi-frequency LeRobot dataset.
-
-```bash
-# pack today
-python scripts/pack_daily.py
-
-# pack a specific date / batch root / output root
-python scripts/pack_daily.py --date 2026-10-15
-python scripts/pack_daily.py --date 2026-10-15 --source data/session-batch1 --out data/lerobot/batch1
-
-# useful flags
-python scripts/pack_daily.py --force            # overwrite an existing output
-python scripts/pack_daily.py --full             # ignore the marker window
-python scripts/pack_daily.py --max-episodes 2   # try the first two sessions
-
-# single session -> standalone dataset
-python scripts/pack_episode.py data/session-day/2026-10-15-10-00-00
-
-# faster multi-process packer; same flags plus --workers N
-python scripts/pack_daily_fast.py --date 2026-10-15 --workers 8
-```
-
-Output:
-
-```text
-data/lerobot/2026-10-15-100029-103512/
-├── meta/info.json
-├── meta/tasks.jsonl
-├── meta/qc_reports.jsonl
-├── meta/collect_info.jsonl
-├── data/chunk-000/episode_000000/observation.state.parquet
-├── data/chunk-000/episode_000000/observation.eeg.parquet
-└── videos/chunk-000/observation.images.head_left_rgb/episode_000000.mp4
-```
-
-See [Packing details](collection-program.md#raw-vs-released) and [On-disk format](format.md) for the full layout.
-
-## Troubleshooting
-
-| Symptom | Likely cause / action |
-|---|---|
-| preflight red on one slot | device not connected, wrong `idx`/port/IP, or SDK missing; fix and rerun |
-| disk below 50 GB | pack or delete old sessions before starting; a full disk corrupts every recorder |
-| "link has no data / connection dead" mid-take | USB/power/network loss; check the device, press `r` to retake |
-| "tracker pose invalid" mid-take | tracker occluded or lighthouse blocked; restore line of sight, press `r` |
-| camera index changed after reboot | USB enumeration order moved; use `map_cameras.py`, fix `idx` |
-| EMG timestamps mostly identical | old data not rebuilt; run `rebuild_emg_timestamps.py` once |
-| program reports a missing config key after `git pull` | templates changed; diff `configs/templates/*.yaml` against `configs/*.yaml` and merge new keys |
-| Ctrl+C does not stop on Windows | run the entry script as `__main__` (the repository scripts already do); give the child processes a moment |
-
 ## Next
 
-- [Station setup](collection-setup.md): `recorders.yaml`, displays, session defaults, preflight.
-- [Collection program](collection-program.md): architecture, install and raw-vs-released.
-- [Collection and processing](collection.md): how raw sessions become released tables.
+- [Quality check and packing](collection-qc-packing.md): QC report, processing and packing.
+- [Collection configuration](collection-config.md): per-modality choices and parameters.
+- [Hardware configuration](collection.md): devices and native rates.

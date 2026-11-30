@@ -1,6 +1,6 @@
-# 录制流程
+# 采集流程
 
-本页从 [工位配置](collection-setup.md) 之后开始：工位已配置好，采集员准备开录。内容包括预检、三个入口、保留/重采/退出、QC 与打包。
+本页从 [安装](collection-install.md) 和 [采集配置](collection-config.md) 之后开始：工位已配置好，采集员准备开录。内容包括预检、三个入口、保留/重采/退出和原始 session。QC 与打包含在 [质量检查与打包](collection-qc-packing.md)。
 
 ## 每次开录前
 
@@ -108,78 +108,8 @@ data/session-day/2026-10-15-10-00-00/
 
 设备死亡时，recorder 抛错，launcher 立即停止本条；其余 recorder 仍会落盘。控制台会点名失败的 slot，该 session 标记 failed，跳过 QC，回到 n/r/f/q 提示（按 `r` 重采）。常见原因：USB 掉线、设备断电、eye/EMG/头环的半开 TCP、MANUS 手套停发、tracker 位姿无效。
 
-## QC
-
-每条录完自动跑 QC。控制台打印报告，数据目录旁写出 `qc_report.json` 和 `qc.html`；HTML 自包含，浏览器直接打开。
-
-```bash
-# 手动重跑 QC
-python scripts/qc.py data/session-day/2026-10-15-10-00-00
-
-# 重新生成 HTML（可去掉相机画面）
-python scripts/qc_report.py data/session-day/2026-10-15-10-00-00
-python scripts/qc_report.py data/session-day/2026-10-15-10-00-00 --no-frames
-
-# 刷新一整天
-python scripts/qc_batch.py data/session-day --date 2026-10-15
-```
-
-QC 只供参考，不改变录制结果。有 ERROR 的 session 不打包；录制中故障退出的 session 跳过 QC，直接判 failed。
-
-## 打包
-
-打包通常在另一台打包机上，也可以在采集机跑。它读取 session，按 `RUN_START..RUN_END` marker 窗口裁剪，把视频截到 30 fps 主时间轴，写出多频率 LeRobot 数据集。
-
-```bash
-# 打包今天
-python scripts/pack_daily.py
-
-# 指定日期 / 批次根 / 输出根
-python scripts/pack_daily.py --date 2026-10-15
-python scripts/pack_daily.py --date 2026-10-15 --source data/session-batch1 --out data/lerobot/batch1
-
-# 常用参数
-python scripts/pack_daily.py --force            # 覆盖已有输出
-python scripts/pack_daily.py --full             # 忽略 marker 窗口
-python scripts/pack_daily.py --max-episodes 2   # 只试打包前两条
-
-# 单条 session -> 独立数据集
-python scripts/pack_episode.py data/session-day/2026-10-15-10-00-00
-
-# 多进程加速版；参数相同，另有 --workers N
-python scripts/pack_daily_fast.py --date 2026-10-15 --workers 8
-```
-
-输出：
-
-```text
-data/lerobot/2026-10-15-100029-103512/
-├── meta/info.json
-├── meta/tasks.jsonl
-├── meta/qc_reports.jsonl
-├── meta/collect_info.jsonl
-├── data/chunk-000/episode_000000/observation.state.parquet
-├── data/chunk-000/episode_000000/observation.eeg.parquet
-└── videos/chunk-000/observation.images.head_left_rgb/episode_000000.mp4
-```
-
-完整布局见 [采集程序](collection-program.md#原始-session-与发布数据) 与 [磁盘上的格式](format.md)。
-
-## 常见问题
-
-| 现象 | 可能原因 / 处理 |
-|---|---|
-| 预检某一 slot 红 | 设备没连、`idx`/串口/IP 错、SDK 没装；修好后重跑 |
-| 磁盘低于 50 GB | 先打包或删旧 session；写满会损坏全部 recorder |
-| 录制中提示“链路没有数据 / 连接已死” | USB/供电/网络断开；检查设备，按 `r` 重采 |
-| 录制中提示“tracker pose 无效” | tracker 被遮挡或光塔被挡；恢复视线，按 `r` |
-| 重启后相机 idx 变了 | USB 枚举顺序漂移；用 `map_cameras.py` 重新指认并改 `idx` |
-| EMG 时间戳大量重复 | 旧数据未重建；跑一次 `rebuild_emg_timestamps.py` |
-| `git pull` 后报配置键不存在 | 模板更新了；diff `configs/templates/*.yaml` 与 `configs/*.yaml`，合并新键 |
-| Windows 下 Ctrl+C 不响应 | 入口脚本需以 `__main__` 运行（仓库脚本已处理）；给子进程一点收尾时间 |
-
 ## 下一步
 
-- [工位配置](collection-setup.md)：`recorders.yaml`、显示、session 默认值、预检。
-- [采集程序](collection-program.md)：架构、安装、原始与发布数据。
-- [采集与处理](collection.md)：原始 session 如何变成发布表。
+- [质量检查与打包](collection-qc-packing.md)：QC 报告、处理与打包。
+- [采集配置](collection-config.md)：逐模态选择与参数。
+- [硬件配置](collection.md)：设备与原生频率。
