@@ -2,15 +2,6 @@
 
 本页把 [硬件配置](collection.md) 里的设备映射到 recorder slot：每个模态有哪些 recorder 可选、关键参数是什么。仓库只跟踪 `configs/templates/`；每个工位保留自己的 `configs/*.yaml`，因此 `git pull` 不会覆盖正在工作的工位。
 
-```mermaid
-flowchart TD
-  T["templates"] --> S["工位 yaml"]
-  S --> ID["指认设备"]
-  ID --> P{"预检"}
-  P -->|"全绿"| R["开录"]
-  P -->|"红"| S
-```
-
 ## 配置分层
 
 | 文件 | 控制什么 | 常见工位改动 |

@@ -2,14 +2,6 @@
 
 HumanCOIN is collected on a single workstation with the devices below. The station is deliberately not a daisy chain: one host receives every stream, stamps its own arrival time, and keeps each device's native clock and rate. This page is the hardware reference; [Collection configuration](collection-config.md) maps the devices to recorder slots, and [Installation](collection-install.md) covers the vendor software.
 
-```mermaid
-flowchart TD
-  D["Station sensors"] --> L["launcher on one host<br/>one process per sensor"]
-  L --> S[("session directory<br/>npz / mp4 / wav + QC")]
-```
-
-*Station sensors: ego headband, cameras, EEG, EMG armbands, Neon, MANUS gloves, VIVE Trackers and markers.*
-
 <p align="center">
   <img src="/assets/tier-kits.jpg" alt="Instrumentation by tier" width="100%">
   <br>

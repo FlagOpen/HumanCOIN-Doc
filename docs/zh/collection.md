@@ -2,14 +2,6 @@
 
 HumanCOIN 在一台工作站上采集，设备如下。工位刻意不做菊花链：单一主机接收所有数据流、记录到达时间，每台设备保留自己的时钟和原生频率。本页是硬件参考；[采集配置](collection-config.md) 负责把设备映射到 recorder slot，[安装](collection-install.md) 讲厂商软件。
 
-```mermaid
-flowchart TD
-  D["工位传感器"] --> L["一台主机上的 launcher<br/>每传感器一个子进程"]
-  L --> S[("session 目录<br/>npz / mp4 / wav + QC")]
-```
-
-*工位传感器：ego 头环、相机、EEG、EMG 臂环、Neon、MANUS 手套、VIVE Tracker 与 marker。*
-
 <p align="center">
   <img src="/assets/tier-kits.jpg" alt="按层级划分的采集设备" width="100%">
   <br>
