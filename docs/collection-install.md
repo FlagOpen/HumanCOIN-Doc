@@ -49,12 +49,10 @@ python -m pip install -e third_party/manus_glove
 
 ### Packing machine (optional)
 
-The packing machine also needs the sibling `mf_lerobot` package:
+The packing machine also needs the [`humancoin`](https://github.com/FlagOpen/HumanCOIN) package (the former `mf_lerobot`):
 
 ```bash
-git clone https://github.com/Koorye/Multi-Frequency-LeRobot.git ../Multi-Frequency-LeRobot
-python -m pip install -e ../Multi-Frequency-LeRobot
-python -m pip install lerobot==0.3.3
+python -m pip install "humancoin>=0.1.1"
 ```
 
 Check the program itself:
