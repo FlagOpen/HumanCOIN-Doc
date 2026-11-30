@@ -18,6 +18,7 @@ const enSidebar = [
       { text: 'On-disk format', link: '/format' },
       { text: 'Reading and alignment', link: '/reading' },
       { text: 'Collection and processing', link: '/collection' },
+      { text: 'Collection program', link: '/collection-program' },
     ],
   },
   {
@@ -49,6 +50,7 @@ const zhSidebar = [
       { text: '磁盘上的格式', link: '/zh/format' },
       { text: '读取与对齐', link: '/zh/reading' },
       { text: '采集与处理', link: '/zh/collection' },
+      { text: '采集程序', link: '/zh/collection-program' },
     ],
   },
   {
