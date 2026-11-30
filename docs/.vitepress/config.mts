@@ -20,20 +20,20 @@ const enSidebar = [
     ],
   },
   {
+    text: 'Download and use',
+    items: [
+      { text: 'Download and access', link: '/download' },
+      { text: 'Visualization', link: '/visualization' },
+      { text: 'Using the data', link: '/usage' },
+    ],
+  },
+  {
     text: 'Collection',
     items: [
       { text: 'Collection and processing', link: '/collection' },
       { text: 'Collection program', link: '/collection-program' },
       { text: 'Station setup', link: '/collection-setup' },
       { text: 'Recording workflow', link: '/collection-workflow' },
-    ],
-  },
-  {
-    text: 'Download and use',
-    items: [
-      { text: 'Download and access', link: '/download' },
-      { text: 'Visualization', link: '/visualization' },
-      { text: 'Using the data', link: '/usage' },
     ],
   },
   {
@@ -59,20 +59,20 @@ const zhSidebar = [
     ],
   },
   {
+    text: '下载与使用',
+    items: [
+      { text: '下载与访问', link: '/zh/download' },
+      { text: '可视化', link: '/zh/visualization' },
+      { text: '使用数据', link: '/zh/usage' },
+    ],
+  },
+  {
     text: '采集',
     items: [
       { text: '采集与处理', link: '/zh/collection' },
       { text: '采集程序', link: '/zh/collection-program' },
       { text: '工位配置', link: '/zh/collection-setup' },
       { text: '录制流程', link: '/zh/collection-workflow' },
-    ],
-  },
-  {
-    text: '下载与使用',
-    items: [
-      { text: '下载与访问', link: '/zh/download' },
-      { text: '可视化', link: '/zh/visualization' },
-      { text: '使用数据', link: '/zh/usage' },
     ],
   },
   {
