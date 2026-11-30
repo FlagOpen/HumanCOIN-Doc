@@ -2,6 +2,23 @@
 
 This page starts after [Installation](collection-install.md) and [Collection configuration](collection-config.md): the station is configured and the operator is about to record. It covers preflight, the three session entry points, the keep/retry/quit decision and the raw session. QC and packing are on [Quality check and packing](collection-qc-packing.md).
 
+```mermaid
+flowchart TD
+  P["preflight all enabled recorders"] --> M{"choose entry"}
+  M -->|"drawing"| DR["show drawing<br/>place objects<br/>s + Enter"]
+  M -->|"tasks"| TK["task prompt"]
+  M -->|"video"| VD["trial prompt"]
+  DR --> L["launcher: open → pre-roll → confirm → commit"]
+  TK --> L
+  VD --> L
+  L --> R["record + stimulus"]
+  R --> Q["automatic QC"]
+  Q --> K{"n / r / q"}
+  K -->|"n / q"| OK["success + ledger"]
+  K -->|"r"| ITEM["re-show drawing / task / trial"]
+  ITEM --> L
+```
+
 ## Before every session
 
 Run preflight again; a station that was green yesterday can lose a camera or a tracker overnight.

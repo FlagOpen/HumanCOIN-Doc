@@ -2,6 +2,14 @@
 
 本页讲一条 take 之后的事：自动 QC 报告、把原始 session 处理成发布表的流程，以及写出多频率 LeRobot 数据集的打包命令。
 
+```mermaid
+flowchart LR
+  RAW["原始 session"] --> QC["QC"]
+  QC -->|"无错"| PACK["打包"]
+  QC -->|"ERROR"| DROP["不打包"]
+  PACK --> DS["发布数据集"]
+```
+
 ## 每条录完自动 QC
 
 launcher 结束 session 时自动跑 QC，在数据目录旁写出 `qc_report.json` 和自包含的 `qc.html`；控制台同时打印报告。HTML 把所有传感器画在同一条时间轴上，方便对比同一时刻的相机冻结和 EMG 掉线。

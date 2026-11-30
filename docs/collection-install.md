@@ -2,6 +2,15 @@
 
 This page installs two layers: the **Python collection program** and the **vendor software that owns the hardware** (SteamVR/VIVE, Curry, Manus Core, Neon, serial drivers). A station is not ready when `pip install` finishes; it is ready when every vendor stack can see its device.
 
+```mermaid
+flowchart TD
+  A["Python env + third_party"] --> P{"preflight.py"}
+  B["SteamVR + VIVE Hub<br/>pair trackers + room map"] --> P
+  C["Curry + Manus Core<br/>Neon + serial drivers"] --> P
+  P -->|"all green"| R["ready to record"]
+  P -->|"red"| F["fix the failing device<br/>rerun preflight"] --> P
+```
+
 ## 1. Python program
 
 ```bash

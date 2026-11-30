@@ -2,6 +2,15 @@
 
 本页装两层东西：**Python 采集程序**，以及**硬件厂商自己的软件**（SteamVR/VIVE、Curry、Manus Core、Neon、串口驱动）。`pip install` 跑完不等于工位就绪；每个厂商栈都能看到自己的设备，才算装完。
 
+```mermaid
+flowchart TD
+  A["Python 环境 + third_party"] --> P{"preflight.py"}
+  B["SteamVR + VIVE Hub<br/>配对 tracker + 建图"] --> P
+  C["Curry + Manus Core<br/>Neon + 串口驱动"] --> P
+  P -->|"全绿"| R["可以开录"]
+  P -->|"红"| F["修对应设备<br/>重跑预检"] --> P
+```
+
 ## 1. Python 程序
 
 ```bash

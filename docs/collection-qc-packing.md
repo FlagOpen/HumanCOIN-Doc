@@ -2,6 +2,14 @@
 
 This page covers what happens after a take: the automatic QC report, the processing that turns raw sessions into released tables, and the packing command that writes the multi-frequency LeRobot dataset.
 
+```mermaid
+flowchart LR
+  RAW["raw session"] --> QC["QC"]
+  QC -->|"clean"| PACK["pack"]
+  QC -->|"ERROR"| DROP["not packed"]
+  PACK --> DS["released dataset"]
+```
+
 ## QC after every take
 
 QC runs automatically when the launcher finishes a session. It writes `qc_report.json` and a self-contained `qc.html` next to the session data; the console prints the same report. The HTML embeds all sensors on one timeline, so a frozen camera and an EMG dropout can be compared at the same instant.

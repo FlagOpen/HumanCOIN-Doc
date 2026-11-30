@@ -2,6 +2,15 @@
 
 This page maps the hardware in [Hardware configuration](collection.md) onto recorder slots: which recorder implements each modality, which device alternatives exist, and which parameters actually matter. The repository only tracks `configs/templates/`; each station keeps its own `configs/*.yaml`, so `git pull` never overwrites a working station.
 
+```mermaid
+flowchart TD
+  T["templates"] --> S["site yaml"]
+  S --> ID["identify devices"]
+  ID --> P{"preflight"}
+  P -->|"green"| R["record"]
+  P -->|"red"| S
+```
+
 ## Configuration layers
 
 | File | Controls | Typical site edits |

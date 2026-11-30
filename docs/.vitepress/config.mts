@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 import katexModule from '@vscode/markdown-it-katex'
 
 const katex = (katexModule as unknown as { default?: typeof katexModule }).default ?? katexModule
@@ -110,7 +111,22 @@ const icons = [
   ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
 ]
 
-export default defineConfig({
+export default withMermaid(defineConfig({
+  mermaid: {
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#eef2ff',
+      primaryTextColor: '#1e293b',
+      primaryBorderColor: '#c7d2fe',
+      lineColor: '#64748b',
+      secondaryColor: '#e0e7ff',
+      tertiaryColor: '#f8fafc',
+      edgeLabelBackground: '#ffffff',
+      clusterBkg: '#f8fafc',
+      clusterBorder: '#e2e8f0',
+      fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+    },
+  },
   lang: 'en-US',
   title: 'HumanCOIN',
   description: 'Documentation for the HumanCOIN egocentric manipulation dataset.',
@@ -194,4 +210,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

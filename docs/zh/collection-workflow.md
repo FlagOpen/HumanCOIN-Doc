@@ -2,6 +2,23 @@
 
 本页从 [安装](collection-install.md) 和 [采集配置](collection-config.md) 之后开始：工位已配置好，采集员准备开录。内容包括预检、三个入口、保留/重采/退出和原始 session。QC 与打包含在 [质量检查与打包](collection-qc-packing.md)。
 
+```mermaid
+flowchart TD
+  P["预检全部启用的 recorder"] --> M{"选择入口"}
+  M -->|"图纸模式"| DR["显示图纸<br/>照图摆放<br/>s + Enter"]
+  M -->|"任务列表"| TK["任务提示"]
+  M -->|"视频打分"| VD["trial 提示"]
+  DR --> L["launcher: open → pre-roll → confirm → commit"]
+  TK --> L
+  VD --> L
+  L --> R["录制 + 刺激"]
+  R --> Q["自动 QC"]
+  Q --> K{"n / r / q"}
+  K -->|"n / q"| OK["success + 台账"]
+  K -->|"r"| ITEM["重新显示图纸 / 任务 / trial"]
+  ITEM --> L
+```
+
 ## 每次开录前
 
 再跑一次预检；昨天正常的工位，今天可能少一台相机或一个 tracker。
