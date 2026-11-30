@@ -45,4 +45,4 @@ L1 和 L2 在**开放环境**采集：可穿戴设备、头环计算机、自由
 
 所有参与者签署书面知情同意，并可随时退出。发布 episode 已去标识化，所有视角中的人脸都做了模糊处理。数据以 CC BY-NC 4.0 发布，代码使用 Apache-2.0。
 
-采集程序本身的安装、工位配置、采集员流程与打包/QC 见 [采集程序](collection-program.md)。
+采集程序本身的安装、工位配置、采集员流程与打包/QC 见 [采集程序](collection-program.md)、[工位配置](collection-setup.md) 与 [录制流程](collection-workflow.md)。

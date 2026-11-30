@@ -45,4 +45,4 @@ Controlled sessions run in two phases. **Imagery:** the screen turns blue, the o
 
 All participants gave written informed consent and could withdraw. Released episodes are de-identified; faces are blurred in every view. Data is CC BY-NC 4.0; code is Apache-2.0.
 
-The collection program itself — installation, station configuration, operator workflow and packing/QC — is documented in [Collection program](collection-program.md).
+The collection program itself — installation, station configuration, operator workflow and packing/QC — is documented in [Collection program](collection-program.md), [Station setup](collection-setup.md) and [Recording workflow](collection-workflow.md).

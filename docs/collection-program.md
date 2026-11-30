@@ -2,6 +2,8 @@
 
 HumanCOIN is recorded with **HumanCOIN-Collect**, the open-source collection program maintained alongside the dataset. It runs on one collection workstation, brings every sensor into a single session, and produces the raw recordings that are later processed into the released tables.
 
+This chapter is the collection-side manual. [Data](data.md) describes what was released, [Download and use](download.md) describes how to consume it, and this chapter describes how it was produced: the program, the station configuration and the recording workflow.
+
 ## What it is
 
 The program is the collection side of HumanCOIN. It does not download or read the dataset; it produces the raw session that the release pipeline consumes:
@@ -10,9 +12,15 @@ The program is the collection side of HumanCOIN. It does not download or read th
 device streams  →  raw session (npz / mp4 / wav + QC)  →  packing  →  per-stream Parquet + master index + MP4/WAV
 ```
 
-- It owns device integration, session orchestration, the recording clock, failure handling, QC and packing.
-- It writes one directory per take: native sensor streams, `meta.yaml`, `qc_report.json` and `qc.html`.
-- It runs on a single host; there is no daisy-chain between devices.
+| | |
+|---|---|
+| Role | Collection side of HumanCOIN |
+| Input | ego headband, RGB/depth cameras, eye tracker, EEG, EMG, MANUS gloves, VIVE Trackers, UDP markers |
+| Per take | one raw session directory: native streams + `meta.yaml` + QC report |
+| Release | per-stream Parquet + master index + MP4/WAV, packed from sessions |
+| Host | one Windows or Linux workstation; no daisy-chain between devices |
+
+The program stops at the raw session and the packed dataset. It is not the downloader/reader, the depth/pose/EEG/EMG processing pipeline or the annotation tool; those are covered by [Download and access](download.md), [On-disk format](format.md) and [Using the data](usage.md).
 
 ## Architecture
 
@@ -29,26 +37,89 @@ The launcher is the only process that decides when a session starts and stops. E
   <sub>Two-phase startup and fail-fast: commit is the session's zero, and a dead stream stops the take instead of producing a partial episode.</sub>
 </p>
 
-## Station hardware
+## Install
 
-The program is built for the devices and native rates in [Hardware configuration](collection.md#hardware-configuration); that table is the reference and is not repeated here. A station is one Windows or Linux host, the devices from that table, stable USB ports or network addresses, and the vendored third-party SDKs.
+### Requirements
 
-## Software and quick start
+- Python 3.10+ (the same version runs the recorders and the packer).
+- `ffmpeg` with libx265 on `PATH`; on Windows the vendored `ffmpeg.exe` / `ffprobe.exe` under `third_party/` are used instead.
+- The vendored `third_party.zip` from the repository Releases: MANUS SDK, `manus_glove`, Windows ffmpeg binaries.
+- `mf_lerobot` on packing machines only.
 
-Requirements: Python 3.10+, ffmpeg with libx265, the `third_party` bundle (MANUS SDK, `manus_glove`, Windows ffmpeg binaries), and `mf_lerobot` on packing machines.
+### 1. Python environment
 
 ```bash
-conda create -n collect python=3.10 && conda activate collect
-pip install -r requirements.txt && pip install -e .
-# extract third_party.zip from the repository Releases into the repository root
-pip install -e third_party/manus_glove
-cp -n configs/templates/*.yaml configs/          # then edit the site-specific keys
-python scripts/preflight.py
-python scripts/run_session_env.py --session-dir data/session-day
-python scripts/pack_daily.py --date 2026-10-15   # packing machine only
+git clone https://github.com/FlagOpen/HumanCOIN-Collect.git
+cd HumanCOIN-Collect
+
+conda create -n collect python=3.10
+conda activate collect
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-This is the shortest path to one session. The full install, station configuration, operator workflow, packing and troubleshooting guides live in the [HumanCOIN-Collect repository](https://github.com/FlagOpen/HumanCOIN-Collect).
+Use `python -m pip`, not bare `pip`: bare `pip` may point at the system Python and fail with `externally-managed-environment`.
+
+### 2. third_party
+
+Download `third_party.zip` from the repository **Releases** and extract it into the repository root, so the tree contains:
+
+```text
+HumanCOIN-Collect/
+├── src/
+├── scripts/
+├── configs/
+└── third_party/
+    ├── ffmpeg.exe
+    ├── ffprobe.exe
+    ├── MANUS_Core_3.1.1_SDK/
+    └── manus_glove/
+```
+
+### 3. MANUS glove package
+
+```bash
+python -m pip install -e third_party/manus_glove
+```
+
+The MANUS SDK must be calibrated first; see [MANUS Metaglove](https://github.com/FlagOpen/HumanCOIN-Collect/blob/main/docs/manus.md).
+
+### 4. Packing machine (optional)
+
+The machine that runs `pack_daily.py` also needs the sibling `mf_lerobot` package:
+
+```bash
+git clone https://github.com/Koorye/Multi-Frequency-LeRobot.git ../Multi-Frequency-LeRobot
+python -m pip install -e ../Multi-Frequency-LeRobot
+python -m pip install lerobot==0.3.3
+```
+
+## Quick start
+
+The shortest path to one session on an already configured station:
+
+```bash
+# 1. site configs (one-time; existing files are not overwritten)
+cp -n configs/templates/*.yaml configs/
+
+# 2. edit configs/recorders.yaml for this station
+#    camera idx, EMG ports, headband IP, tracker serials, enabled slots
+
+# 3. preflight every enabled recorder
+python scripts/preflight.py
+
+# 4. record one drawing-mode session
+python scripts/run_session_env.py --session-dir data/session-day
+
+# 5. pack the day (packing machine only)
+python scripts/pack_daily.py --date 2026-10-15
+```
+
+The full station configuration is in [Station setup](collection-setup.md); the operator flow, QC and packing are in [Recording workflow](collection-workflow.md).
+
+## Station hardware
+
+The program is built for the devices and native rates in [Hardware configuration](collection.md#hardware-configuration); that table is the reference and is not repeated here. A station is one Windows or Linux host, the devices from that table, stable USB ports or network addresses, and the vendored SDKs.
 
 ## Raw vs released
 
@@ -60,6 +131,25 @@ The raw session is local and keeps every native stream; the released dataset is 
 | Sensor data | per-slot `*.npz`, `*.mp4`, `*.wav` at native rate | per-stream Parquet, MP4 video, WAV audio |
 | QC | `qc_report.json`, `qc.html` | `meta/qc_reports.jsonl` |
 | Time base | per-sensor PC/device clocks | 30 fps master index plus per-stream timestamps |
+
+A raw session directory looks like this:
+
+```text
+data/session-day/2026-10-15-10-00-00/
+├── meta.yaml
+├── ego_headband/        # multi-view mp4 + microphone.wav + timestamps npz
+├── cam_left_wrist/      # frames.mp4 + timestamps npz
+├── cam_right_wrist/
+├── cam_third/
+├── eeg/                 # eeg.npz (waveform + impedance gate results)
+├── emg_left/  emg_right/
+├── eye/                 # eye.npz + eye.mp4
+├── hand_pose/           # 40-ch ergonomics + 50-node skeleton
+├── position/            # tracker poses + roles
+├── marker/
+├── qc_report.json
+└── qc.html
+```
 
 Packing is where the two sides meet: sessions are cropped to `RUN_START..RUN_END`, video is cut to the master timeline, and the QC report is carried into the dataset as `meta/qc_reports.jsonl`. The raw session itself is not part of the release.
 
@@ -81,9 +171,8 @@ Reproducing a station therefore means reproducing the **setup and procedure**, t
 
 | I want to… | Read |
 |---|---|
-| Install and run one session | [HumanCOIN-Collect README](https://github.com/FlagOpen/HumanCOIN-Collect) |
-| Operate the station (drawings, task list, n/r/f/q) | repository `docs/operator-guide.md` |
-| Set up hardware (cameras, EMG, trackers, MANUS) | repository `docs/` guides and [Hardware configuration](collection.md#hardware-configuration) |
-| Configure recorders, screens and stations | repository `configs/` |
-| See version changes | repository `CHANGELOG.md` |
+| Configure the station (recorders, screens, session) | [Station setup](collection-setup.md) |
+| Run a session (preflight, drawing/task modes, n/r/f/q) | [Recording workflow](collection-workflow.md) |
+| Understand what was collected and how it was processed | [Collection and processing](collection.md) |
 | Work with the released dataset | [On-disk format](format.md), [Reading and alignment](reading.md), [Using the data](usage.md) |
+| Check version changes | repository `CHANGELOG.md` |
