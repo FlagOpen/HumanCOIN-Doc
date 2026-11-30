@@ -1,0 +1,1 @@
+const e={securityLevel:"loose",startOnLoad:!1,theme:"base",themeVariables:{primaryColor:"#eef2ff",primaryTextColor:"#1e293b",primaryBorderColor:"#c7d2fe",lineColor:"#64748b",secondaryColor:"#e0e7ff",tertiaryColor:"#f8fafc",edgeLabelBackground:"#ffffff",clusterBkg:"#f8fafc",clusterBorder:"#e2e8f0",fontFamily:"Inter, system-ui, -apple-system, sans-serif"}};export{e as default};
